@@ -1,7 +1,7 @@
 id: event_details
 requirements:
   - name: ecoscope-platform
-    version: 2.39.1
+    version: 2.49.0
     channel: https://repo.prefix.dev/ecoscope-workflows/
   # ecoscope-platform already declares this exact pydeck dependency. it is
   # re-stated here as a workaround for a known issue. for further detail, see:
@@ -312,6 +312,7 @@ workflow:
       value_map: ${{ workflow.get_category_display_names.return }}
       missing_values: preserve
       replacement: null
+      output_column_name: null
   - id: convert_na_values
     task: fill_na
     partial:
@@ -403,6 +404,8 @@ workflow:
         - '#08853A'
         - '#C46C00'
       output_column_name: events_colormap
+      no_data_color: null
+      no_data_value: null
   - id: set_summary_table_title
     task: set_string_var
     partial:
@@ -623,6 +626,7 @@ workflow:
       label_column: ${{ workflow.category_field_display_name.return }}
       layout_style: null
       widget_id: ${{ workflow.set_pie_chart_title.return }}
+      output_type: "html"
     mapvalues:
       argnames: dataframe
       argvalues: ${{ workflow.drop_nan_values.return }}
@@ -795,6 +799,7 @@ workflow:
             xaxis:
               title: "Time"
           widget_id: ${{ workflow.set_bar_chart_title.return }}
+          output_type: "html"
         mapvalues:
           argnames: dataframe
           argvalues: ${{ workflow.drop_nan_values.return }}
@@ -880,6 +885,7 @@ workflow:
           label_options:
             label_ranges: true
             label_decimals: 0
+          no_data_label: null
         mapvalues:
           argnames: df
           argvalues: ${{ workflow.sort_grouped_sum_values.return }}
@@ -899,6 +905,8 @@ workflow:
             - '#FA7306'
             - '#F23B0E'
           output_column_name: density_colormap
+          no_data_color: null
+          no_data_value: null
         mapvalues:
           argnames: df
           argvalues: ${{ workflow.classify_fd.return }}
