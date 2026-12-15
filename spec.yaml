@@ -674,6 +674,19 @@ workflow:
     mapvalues:
       argnames: gdf
       argvalues: ${{ workflow.shift_radius.return }}
+  - name: Gate events for the map
+    id: events_for_map
+    task: maybe_skip_df
+    skipif:
+      conditions:
+        - any_is_empty_df
+        - any_dependency_skipped
+        - all_geometry_are_none
+    partial:
+      skip: false
+    mapvalues:
+      argnames: df
+      argvalues: ${{ workflow.drop_empty_geometry.return }}
   - name: Persist events to parquet
     id: persist_events_parquet
     task: persist_geoarrow_for_pydeck
@@ -687,17 +700,16 @@ workflow:
       filename: null
     mapvalues:
       argnames: gdf
-      argvalues: ${{ workflow.drop_empty_geometry.return }}
+      argvalues: ${{ workflow.events_for_map.return }}
   - name: Combine events gdf and data url
     id: combine_events_gdf_and_url
+    task: groupbykey_passthrough_skip
     skipif:
       conditions:
-        - any_keyed_iterables_are_skips
-      unpack_depth: 1
-    task: groupbykey
+        - never
     partial:
       iterables:
-        - ${{ workflow.drop_empty_geometry.return }}
+        - ${{ workflow.events_for_map.return }}
         - ${{ workflow.persist_events_parquet.return }}
   - name: Create map layer from grouped Events
     id: grouped_events_map_layer
@@ -912,6 +924,19 @@ workflow:
         mapvalues:
           argnames: df
           argvalues: ${{ workflow.fd_rename_columns.return }}
+      - name: Gate analysis field grid for the map
+        id: event_sum_for_map
+        task: maybe_skip_df
+        skipif:
+          conditions:
+            - any_is_empty_df
+            - any_dependency_skipped
+            - all_geometry_are_none
+        partial:
+          skip: false
+        mapvalues:
+          argnames: df
+          argvalues: ${{ workflow.event_sum_crs.return }}
       - name: Persist analysis field sum to parquet
         id: persist_analysis_field_parquet
         task: persist_geoarrow_for_pydeck
@@ -925,17 +950,16 @@ workflow:
           filename: null
         mapvalues:
           argnames: gdf
-          argvalues: ${{ workflow.event_sum_crs.return }}
+          argvalues: ${{ workflow.event_sum_for_map.return }}
       - name: Combine events gdf and data url
         id: combine_event_sum_gdf_and_url
+        task: groupbykey_passthrough_skip
         skipif:
           conditions:
-            - any_keyed_iterables_are_skips
-          unpack_depth: 1
-        task: groupbykey
+            - never
         partial:
           iterables:
-            - ${{ workflow.event_sum_crs.return }}
+            - ${{ workflow.event_sum_for_map.return }}
             - ${{ workflow.persist_analysis_field_parquet.return }}
       - name: Create map layer from Analysis Field Sum
         id: grouped_fd_map_layer
